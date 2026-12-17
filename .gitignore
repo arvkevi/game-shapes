@@ -1,0 +1,19 @@
+# Downloaded data and generated output: download.py and report.py rebuild them (see README)
+data/
+reports/
+# Figures: only the ones in the post are committed; report.py writes every season
+figures/*
+!figures/2025-26/
+!figures/all-seasons/
+nfl/figures/*
+!nfl/figures/all-seasons/
+
+# The blog draft and its outline live with the site
+six-ways-an-nba-game-unfolds.md
+blog/
+
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
