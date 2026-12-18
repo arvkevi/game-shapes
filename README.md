@@ -1,6 +1,6 @@
 # game-shapes
 
-The code behind the blog post *Six Ways an NBA Game Unfolds*. Every NBA regular-season game since 1996-97 (and, in
+The code behind the blog post *How Did the Game Go?*. Every NBA regular-season game since 1996-97 (and, in
 `nfl/`, every NFL game since 1999) becomes a point-differential curve: the score margin at each minute. The curves
 show each team's season and sort every game into one of six shapes: Comeback, Close all game, Second-half pull-away,
 Early lead held, Steady runaway, and Blowout.

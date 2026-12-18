@@ -1,4 +1,4 @@
-"""Every NBA number quoted in the blog post "Six Ways an NBA Game Unfolds", in the order the post uses them.
+"""Every NBA number quoted in the blog post "How Did the Game Go?", in the order the post uses them.
 
     uv run post_stats.py          # about a minute; needs data/nba.db for 1996-97..2025-26 (see download.py)
 
