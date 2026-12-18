@@ -136,3 +136,10 @@ for col in ("raw", "adj"):
           f"p = {chi2_contingency([counts.loc[CUR], counts.drop(CUR).sum()]).pvalue:.2g}")
 print(f"games a season: {len(D) / len(SHAPE_SEASONS):.0f} on average, {D.season.value_counts().min()} to "
       f"{D.season.value_counts().max()}")
+# Is the NFL's "no difference" just its smaller seasons? Cut every NBA season to the NFL's ~256 decided games.
+rng = np.random.default_rng(0)
+for col in ("raw", "adj"):
+    ps = np.array([chi2_contingency(pd.crosstab(sub.season, sub[col])).pvalue for sub in
+                   (D.groupby("season", group_keys=False).sample(256, random_state=rng.integers(1 << 31))
+                    for _ in range(500))])
+    print(f"[{col}] NBA cut to 256 games a season, 500 random draws: seasons differ (p < 0.05) in {(ps < 0.05).mean():.0%}")

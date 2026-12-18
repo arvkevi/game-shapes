@@ -1,4 +1,4 @@
-"""Run the three analysis notebooks for any season in data/nba.db.
+"""Run the per-season notebooks (01_team_seasons, 02_game_shapes) for any season in data/nba.db.
 
     uv run report.py --season 2003-04              # one season
     uv run report.py --season 1996-97..2024-25     # a range

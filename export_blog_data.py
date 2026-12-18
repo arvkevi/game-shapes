@@ -78,6 +78,7 @@ def shapes_by_k(ks=range(4, 9)):
     for k in ks:
         C = S if k == len(NAMES) else KMeans(k, n_init=20, random_state=0).fit(X).cluster_centers_
         share = np.bincount(nearest_shape(X, C), minlength=k) / len(X)
+        out.setdefault("sse", {})[k] = round(float(((X[:, None] - C[None]) ** 2).sum(-1).min(1).sum()))  # k-means inertia
         out["k"][k] = [{"near": int(j), "share": round(float(p), 4), "center": c.round(1).tolist()}
                        for c, j, p in zip(C, nearest_shape(C, S), share)]
     return out

@@ -1,11 +1,10 @@
-"""NFL point-differential curves and per-game metrics from nfl/data/nfl.db (filled by download.py).
+"""NFL point-differential curves from nfl/data/nfl.db (filled by download.py).
 
 Both outputs have one row per (game, team perspective), indexed by
 (game_id, team, opp, is_home, won). Margin is always `team` minus `opp`. In a tie neither side has won=True.
 
     games, scores = load("2025")
     G = grid(games, scores)            # columns = minutes 0..60 (step_min=15 for quarters)
-    M = game_metrics(games, scores)
 
 `uv run nfl/curves.py` runs the self-check.
 """
@@ -86,33 +85,6 @@ def nearest_shape(X, centers):
     return ((X[:, None, :] - centers[None]) ** 2).sum(axis=-1).argmin(axis=1)
 
 
-def game_metrics(games, scores):
-    """mean/std margin and % time leading are time-weighted over regulation; the rest cover the full game.
-
-    max_deficit / max_lead: biggest hole the team was in / biggest lead it held.
-    lead_changes: times the leader switched (ties don't count as a change).
-    lead_for_good_sec: when the winner took the lead it never gave back (NaN for the loser and in ties).
-    """
-    rows = []
-    for t, m in _plays(games, scores):
-        d = np.diff(np.r_[np.minimum(t, REG), REG])  # how long each margin held, within regulation
-        mean = (m * d).sum() / REG
-        nz = m[m != 0]
-        rows.append([mean, np.sqrt((d * (m - mean) ** 2).sum() / REG),
-                     d[m > 0].sum() / REG, d[m < 0].sum() / REG, m.min(), m.max(), m[-1],
-                     (np.sign(nz[1:]) != np.sign(nz[:-1])).sum(),
-                     t[np.flatnonzero(m <= 0)[-1] + 1] if m[-1] > 0 else np.nan,
-                     t[np.flatnonzero(m >= 0)[-1] + 1] if m[-1] < 0 else np.nan])
-    r = np.array(rows, dtype=float)
-    cols = ["mean_margin", "std_margin", "pct_leading", "max_deficit", "max_lead", "final_margin",
-            "lead_changes", "lead_for_good_sec"]
-    mean, std, lead_h, lead_a, mn, mx, fin, lc, good_h, good_a = r.T
-    trail_h = np.abs(mn.clip(max=0))   # abs, not negation: -0.0 would print as "-0"
-    home = np.c_[mean, std, lead_h, trail_h, mx.clip(min=0), fin, lc, good_h]
-    away = np.c_[-mean, std, lead_a, mx.clip(min=0), trail_h, -fin, lc, good_a]
-    return _both_sides(games, home, away, cols)
-
-
 if __name__ == "__main__":
     import polars as pl
     from download import elapsed_sec, scoring_rows
@@ -147,16 +119,6 @@ if __name__ == "__main__":
     assert list(grid(games, scores, step_min=15).columns) == [0, 15, 30, 45, 60]
     assert not G.xs("g2", level="game_id").index.get_level_values("won").any()   # a tie has no winner
     assert len(G.xs(True, level="won")) == 1
-
-    M = game_metrics(games, scores)
-    hm, am = M.xs("HOM", level="team").iloc[0], M.xs("AWY", level="team").iloc[0]
-    assert np.isclose(hm.mean_margin, (7 * 1740 - 3 * 1800) / REG) and np.isclose(am.mean_margin, -hm.mean_margin)
-    assert np.isclose(hm.pct_leading, 1740 / REG) and np.isclose(am.pct_leading, 1800 / REG)
-    assert (hm.max_deficit, hm.max_lead, am.max_deficit, am.max_lead) == (3, 7, 7, 3)
-    assert not np.signbit(M.max_deficit).any() and not np.signbit(M.max_lead).any()   # no -0.0
-    assert (hm.final_margin, am.final_margin, hm.lead_changes) == (3, -3, 2)
-    assert hm.lead_for_good_sec == 3750 and np.isnan(am.lead_for_good_sec)
-    assert np.isnan(M.xs("TIE", level="team").iloc[0].lead_for_good_sec)
 
     assert list(nearest_shape(np.array([[0, 1], [9, 8.], [5, 6]]), np.array([[0, 0], [10, 10.]]))) == [0, 1, 1]
     assert SHAPE_SEASONS[0] == "1999" and SHAPE_SEASONS[-1] == "2025" and len(SHAPE_SEASONS) == 27

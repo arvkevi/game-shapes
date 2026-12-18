@@ -22,7 +22,7 @@ uv run nfl/post_stats.py
 
 # 3. The figures (PNGs) and executed notebooks
 uv run report.py --all                         # figures/<season>/, figures/all-seasons/, reports/
-uv run nfl/report.py --all                     # nfl/figures/..., nfl/reports/
+uv run nfl/report.py                           # nfl/figures/all-seasons/, nfl/reports/
 ```
 
 - The post uses 35,525 NBA games (1,229 in 2025-26) and 6,936 NFL games (6,921 decided; ties have no winner's side).
@@ -31,8 +31,8 @@ uv run nfl/report.py --all                     # nfl/figures/..., nfl/reports/
 - stats.nba.com often refuses requests from cloud servers and VPNs. Run the NBA download from a home connection.
 - The six shapes are fit once with k-means on every season and frozen in `shapes.csv` (`nfl/shapes.csv`), so a re-run
   sorts games into exactly the post's shapes. Delete the file to refit them from your download.
-- Only the figures in the post are committed (`figures/2025-26/`, `figures/all-seasons/`,
-  `nfl/figures/all-seasons/`). `report.py` writes every other season.
+- Only the figures behind the post are committed (`figures/2025-26/`, `figures/all-seasons/`,
+  `nfl/figures/all-seasons/`). `report.py --all` also writes every other season's.
 
 ## What's here
 
@@ -47,18 +47,14 @@ uv run nfl/report.py --all                     # nfl/figures/..., nfl/reports/
   good. `uv run curves.py` runs its self-check.
 - Notebooks, run for any season by `report.py --season 2003-04`. Each saves its charts to `figures/<season>/`.
   - `01_team_seasons`: each team's season as margin curves.
-  - `02_game_shapes`: the six shapes, how each team won and lost.
-  - `03_follow_ups`: when a lead is safe, late-game lead shrinkage, a swing measure, back-to-backs.
-  - `04_scoring_droughts`: scoring droughts (not in the post).
-  - `across_seasons` (run once by `--all`): why six shapes, the shape mix by season, the best season to watch.
+  - `02_game_shapes`: choosing k, the six shapes, the two Boston wins, how each team won and lost.
+  - `across_seasons` (run once by `--all`): why six shapes, and the shape mix by season.
     Saves to `figures/all-seasons/`.
 - `plotstyle.py`: the shared chart style (team colors, titles, PNG export at 200 dpi).
 - `post_stats.py`: every NBA number in the post.
 - `export_blog_data.py` (`nfl/export_blog_data.py`): JSON for the post's interactive charts. It writes into the blog's
   repo, expected next to this one at `../arvkevi.github.io`.
-- `seq_pilot.py`: a side experiment (not in the post): does a game's history predict the next score beyond the
-  scoreboard? It needs two extra packages: `uv run --with torch --with xgboost seq_pilot.py` (about 20 minutes).
-- `nfl/`: the same analysis for the NFL, as a fully separate module with its own downloader, database and notebooks.
+- `nfl/`: the post's NFL comparison, as a fully separate module with its own downloader, database and notebook.
   See [`nfl/README.md`](nfl/README.md).
 
 ## Data

@@ -11,7 +11,6 @@ import textwrap
 from collections import defaultdict
 from pathlib import Path
 
-import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, to_rgb
@@ -38,22 +37,12 @@ TEAM = defaultdict(lambda: MUTED, {  # unknown abbreviations fall back to grey
 
 ACCENT = "#257de0"
 # Game-shape colors, in cluster order (Comeback, Close all game, Second-half pull-away, Early lead held,
-# Steady runaway, Blowout). Every option passes the colorblind checks for adjacent stacked segments;
-# colors below 3:1 contrast on white always carry text labels. Picked: hardwood, which also keeps every pair
-# (not just neighbors) apart for full-color readers, since legends and line charts show all six at once.
-SHAPE_PALETTES = {
-    "hardwood": ["#2550a0", "#008e9c", "#b8442f", "#d0952f", "#9a4fa8", "#6f8a2a"],   # court and earth
-    "categorical": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"],
-    "softened": ["#2f6fb8", "#e0692a", "#1a9e8a", "#d39b16", "#a8559e", "#4f8a2c"],
-    "jersey": ["#1d4fd1", "#d6253b", "#e8a90e", "#0a8a4a", "#7240b0", "#f26b1d"],
-    "editorial": ["#3f6db5", "#c8613f", "#12919f", "#c9962a", "#8c5a9e", "#5e9a55"],
-    "vivid": ["#5D69B1", "#E58606", "#52BCA3", "#CC61B0", "#99C945", "#00809a"],
-    "sunset_sea": ["#355c9a", "#e1803a", "#1aa08c", "#7e5aa6", "#d4577a", "#86b03a"],
-}
-SHAPES = SHAPE_PALETTES["hardwood"]
+# Steady runaway, Blowout). Neighbors pass the colorblind checks and every pair stays apart for full-color readers;
+# colors below 3:1 contrast on white always carry text labels.
+SHAPES = ["#2550a0", "#008e9c", "#b8442f", "#d0952f", "#9a4fa8", "#6f8a2a"]
 DIVERGING = LinearSegmentedColormap.from_list("red_grey_blue", ["#ec4647", "#efefef", "#257de0"])
-SEQUENTIAL = LinearSegmentedColormap.from_list(
-    "blues", ["#f4f8fe", "#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#0f4a96", "#0e3d7e"])
+
+
 def sgn(v, digits=0):
     """'+3', '−3' (true minus sign), and plain '0' for zero."""
     s = f"{v:+.{digits}f}"
@@ -61,7 +50,6 @@ def sgn(v, digits=0):
 
 
 signed = FuncFormatter(lambda v, _: sgn(v, 0 if float(v).is_integer() else 1))
-HALO = [pe.withStroke(linewidth=3, foreground="white")]  # keeps labels readable on top of lines
 
 
 def ink_on(color):
@@ -138,40 +126,3 @@ def team_swatches(ax, teams):
     at = offset_copy(ax.get_yaxis_transform(), fig=ax.figure, x=-7, units="points")
     ax.scatter(np.zeros(len(teams)), range(len(teams)), transform=at, marker="s", s=36,
                c=[TEAM[t] for t in teams], clip_on=False, zorder=5, linewidths=0)
-
-
-def place_labels(ax, xs, ys, labels, avoid=(), **text_kw):
-    """Label scatter points, trying offsets around each until the label overlaps no earlier label or point.
-
-    `avoid`: other artists (annotations, corner notes) that labels must not cover. Returns the labels.
-
-    ponytail: greedy, first fit. If it ever fails on a dense plot, adjustText is the upgrade.
-    """
-    fig = ax.figure
-    fig.canvas.draw()
-    r = fig.canvas.get_renderer()
-    pts = ax.transData.transform(np.c_[xs, ys])
-    rad = 7 * fig.dpi / 72
-    taken = [(x - rad, y - rad, x + rad, y + rad) for x, y in pts]
-    taken += [(b.x0, b.y0, b.x1, b.y1) for b in (a.get_window_extent(r) for a in avoid)]
-    hit = lambda b: any(b.x0 < c and b.x1 > a and b.y0 < d and b.y1 > bb for a, bb, c, d in taken)
-    tries = [(7, 3, "left"), (7, -11, "left"), (-7, 3, "right"), (-7, -11, "right"),
-             (0, 9, "center"), (0, -17, "center"), (12, -4, "left"), (-12, -4, "right")]
-    out = []
-    for x, y, s in zip(xs, ys, labels):
-        for dx, dy, ha in tries:
-            t = ax.annotate(s, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha,
-                            fontsize=8.5, color=INK, **text_kw)
-            t.set_in_layout(False)
-            b = t.get_window_extent(r)
-            if not hit(b):
-                break
-            t.remove()
-        else:  # nothing fit: keep the first spot
-            t = ax.annotate(s, (x, y), xytext=tries[0][:2], textcoords="offset points", fontsize=8.5,
-                            color=INK, **text_kw)
-            t.set_in_layout(False)
-            b = t.get_window_extent(r)
-        taken.append((b.x0, b.y0, b.x1, b.y1))
-        out.append(t)
-    return out

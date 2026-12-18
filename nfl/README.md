@@ -1,15 +1,13 @@
 # NFL module
 
-The same questions as the NBA module, asked of the NFL: each game as a point-differential curve, each team's season,
-the recurring game shapes, team personalities, when a lead is safe, and how the game changed across seasons.
-The code here is fully separate from the NBA code (its own downloader, database, curves, style and notebooks); the
+The post's NFL comparison: every NFL game as a point-differential curve, sorted into six shapes, season by season.
+The code here is fully separate from the NBA code (its own downloader, database, curves, style and notebook); the
 two only share the project's Python environment. Run from the project root:
 
 ```sh
 uv run nfl/download.py --season 2025            # every scoring play -> nfl/data/nfl.db; re-run to add only new games
 uv run nfl/download.py --season 1999..2026      # a range, newest first (a few minutes for all of it)
-uv run nfl/report.py --season 2012              # run the three notebooks for a season -> nfl/reports/, nfl/figures/<season>/
-uv run nfl/report.py --all                      # every season in the database, then across_seasons once
+uv run nfl/report.py                            # run across_seasons -> nfl/reports/, nfl/figures/all-seasons/
 uv run nfl/curves.py                            # self-check
 uv run nfl/post_stats.py                        # every NFL number quoted in the blog post
 uv run nfl/export_blog_data.py                  # JSON for the post's interactive charts (into ../arvkevi.github.io)
@@ -32,14 +30,6 @@ uv run nfl/export_blog_data.py                  # JSON for the post's interactiv
     `elapsed_sec` is seconds since kickoff (overtime is 15 minutes through 2016, 10 since).
 - `curves.py`: as in the NBA module, on a 60-minute grid (61 points; `step_min=15` for quarters). Ties have no winner:
   neither side gets `won=True`, so they drop out of anything drawn from the winner's side.
-- Notebooks:
-  - `01_team_seasons`: each team's season as margin curves.
-  - `02_game_shapes`: the six shapes, how each team won and lost, team personalities, games decided in the final two minutes.
-  - `03_follow_ups`: when a lead is safe and late-game lead shrinkage (both on a five-season window, since one season
-    of about 270 games is too few), a swing measure, and rest disadvantage (the NFL's back-to-back).
-  - `across_seasons`: why six shapes, the shape mix by season, best season to watch, late finishes, games won from behind.
-- Shapes are fit once on every decided game from 1999 to 2025 (6,921) and saved to `shapes.csv`. The checks
-  (in `02_game_shapes`) pick six, and they are the same six stories as the NBA's.
-- Differences from the NBA module's cutoffs: "final 30 seconds" becomes the final two minutes (or overtime), a blowout
-  tag is a 17-point win (three scores), back-to-backs become a rest disadvantage of three or more days. Comebacks stay
-  at a 10-point deficit.
+- `across_seasons.ipynb`: why six shapes (k = 4 to 8) and the shape mix by season, raw and scaled to 2025 scoring.
+- Shapes are fit once on every decided game from 1999 to 2025 (6,921) and saved to `shapes.csv`. They are the
+  same six stories as the NBA's.
