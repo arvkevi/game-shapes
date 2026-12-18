@@ -15,6 +15,7 @@ from plotstyle import SHAPES, TEAM
 OUT = Path(__file__).parent.parent / "arvkevi.github.io" / "src" / "data" / "nba-shapes"
 NAMES = ["Comeback", "Close all game", "Second-half pull-away", "Early lead, held", "Steady runaway", "Blowout"]
 MINUTES = np.arange(49)
+NOW = "2026-27"  # the season in progress: compared, never part of the shapes
 
 # The pair 02_game_shapes finds: of all 2025-26 same-margin wins by one team, the two that differ most.
 PAIR = ["0022500403", "0022500660"]  # BOS vs IND (Dec 22, 2025), BOS vs POR (Jan 26, 2026)
@@ -85,18 +86,19 @@ def shapes_by_k(ks=range(4, 9)):
 
 
 def shape_mix_by_season():
-    """Share of games in each shape, every season: raw, and with margins scaled to the last season's scoring
-    (each margin x last season's points per game / this season's, as in across_seasons)."""
+    """Share of games in each shape, every season: raw, and with margins scaled to 2025-26 scoring
+    (each margin x 2025-26 points per game / this season's, as in across_seasons).
+    NOW, the season in progress, comes last, marked partial: its games so far, scaled by its points per game so far."""
     S = shape_centers(len(NAMES)).to_numpy()
     rows = []
-    for s in SHAPE_SEASONS:
+    for s in SHAPE_SEASONS + [NOW]:
         g, sc = load(s)
         rows.append((s, (g.home_pts + g.away_pts).mean(), grid(g, sc).xs(True, level="won").to_numpy(float)))
-    ref = rows[-1][1]
+    ref = rows[len(SHAPE_SEASONS) - 1][1]
     mix = lambda X: (np.bincount(nearest_shape(X, S), minlength=len(NAMES)) / len(X)).round(4).tolist()
     return {"shapes": [{"name": n, "color": c} for n, c in zip(NAMES, SHAPES)],
             "seasons": [{"season": s, "ppg": round(float(p), 1), "games": len(X), "raw": mix(X), "adj": mix(X * ref / p)}
-                        for s, p, X in rows]}
+                        | ({"partial": True} if s == NOW else {}) for s, p, X in rows]}
 
 
 if __name__ == "__main__":
@@ -107,7 +109,7 @@ if __name__ == "__main__":
     (OUT / "season_2025_26.json").write_text(json.dumps(lines, separators=(",", ":")))
     mix = shape_mix_by_season()
     (OUT / "shape_mix_by_season.json").write_text(json.dumps(mix, separators=(",", ":")))
-    for d in (mix["seasons"][0], mix["seasons"][-1]):
+    for d in (mix["seasons"][0], *mix["seasons"][-2:]):
         print(d["season"], d["ppg"], "raw", d["raw"], "adj", d["adj"])
     ladder = shapes_by_k()
     (OUT / "shapes_by_k.json").write_text(json.dumps(ladder, separators=(",", ":")))

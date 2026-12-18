@@ -14,6 +14,7 @@ uv sync
 
 # 1. Data (not in the repo). Both downloaders skip games they already have, so re-run one to resume it.
 uv run download.py --season 1996-97..2025-26   # NBA: about 9 hours (stats.nba.com, one request every 0.6 s)
+uv run download.py --season 2026-27            # the season in progress; re-run to add the latest games
 uv run nfl/download.py --season 1999..2025     # NFL: a few minutes (nflverse)
 
 # 2. Every number quoted in the post, in post order
@@ -25,7 +26,7 @@ uv run report.py --all                         # figures/<season>/, figures/all-
 uv run nfl/report.py                           # nfl/figures/all-seasons/, nfl/reports/
 ```
 
-- The post uses 35,525 NBA games (1,229 in 2025-26) and 6,936 NFL games (6,921 decided; ties have no winner's side).
+- The post uses 35,525 NBA games (1,229 in 2025-26), the first 398 of 2026-27 (through December 17, 2026), and 6,936 NFL games (6,921 decided; ties have no winner's side).
   The downloaders skip a game whose play-by-play doesn't end at the final score or has the score going backwards, which
   is why a few seasons are a game or two short.
 - stats.nba.com often refuses requests from cloud servers and VPNs. Run the NBA download from a home connection.

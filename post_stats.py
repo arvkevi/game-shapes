@@ -1,6 +1,6 @@
 """Every NBA number quoted in the blog post "How Did the Game Go?", in the order the post uses them.
 
-    uv run post_stats.py          # about a minute; needs data/nba.db for 1996-97..2025-26 (see download.py)
+    uv run post_stats.py          # about a minute; needs data/nba.db for 1996-97..2026-27 (see download.py)
 
 The NFL numbers are in nfl/post_stats.py. "Scaled" means each season's margins are multiplied by
 (2025-26 points per game / that season's), then the game is sorted into the six frozen shapes again.
@@ -14,6 +14,7 @@ from curves import SHAPE_SEASONS, grid, load, nearest_shape, shape_centers
 NAMES = ["Comeback", "Close all game", "Second-half pull-away", "Early lead, held", "Steady runaway", "Blowout"]
 COMEBACK, CLOSE, PULL, EARLY, RUNAWAY, BLOWOUT = range(6)
 CUR = SHAPE_SEASONS[-1]
+NOW = "2026-27"  # the season in progress: compared, never part of the shapes
 S = shape_centers(len(NAMES)).to_numpy()
 
 
@@ -122,6 +123,32 @@ for col, M in mix.items():
     print(f"[{col}] first five seasons -> last five: Blowouts {M.Blowout.iloc[:5].mean():.1%} -> "
           f"{M.Blowout.iloc[-5:].mean():.1%}; Steady runaway or Blowout {lop.iloc[:5].mean():.1%} -> {lop.iloc[-5:].mean():.1%}")
 print(f"points per game (both teams): {SHAPE_SEASONS[0]} {ppg[SHAPE_SEASONS[0]]:.1f}, {CUR} {ppg[CUR]:.1f}")
+
+h(f"{NOW} so far (the last column of the season-by-season chart)")
+gn, scn = load(NOW)
+N = len(gn)
+X = grid(gn, scn).xs(True, level="won").to_numpy(float)
+ppg_now = (gn.home_pts + gn.away_pts).mean()
+now = pd.DataFrame({"raw": nearest_shape(X, S), "adj": nearest_shape(X * ppg[CUR] / ppg_now, S)})  # as D's adj
+first = {s: set(gg.sort_values(["game_date", "game_id"]).game_id.head(N)) for s, (gg, _, _) in data.items()}
+E = D.assign(early=[gid in first[s] for s, gid in zip(D.season, D.game_id)])  # each season's first N games by date
+print(f"{N} games, {gn.game_date.min()} to {gn.game_date.max()}; points per game so far {ppg_now:.1f}")
+for col in ("raw", "adj"):
+    lop = E[col].isin([RUNAWAY, BLOWOUT])
+    c = E[E.season == CUR]
+    print(f"[{col}] Steady runaway or Blowout (Blowout): {NOW} so far {now[col].isin([RUNAWAY, BLOWOUT]).mean():.1%} "
+          f"({(now[col] == BLOWOUT).mean():.1%}); {CUR} all {len(c)} games {lop[c.index].mean():.1%} "
+          f"({(c[col] == BLOWOUT).mean():.1%}), its first {N} {lop[c.index[c.early]].mean():.1%} "
+          f"({(c[col][c.early] == BLOWOUT).mean():.1%}), the other {(~c.early).sum()} {lop[c.index[~c.early]].mean():.1%} "
+          f"({(c[col][~c.early] == BLOWOUT).mean():.1%})")
+    both = pd.concat([now[col], c[col][c.early]], keys=[NOW, CUR]).reset_index(level=0)
+    print(f"[{col}] chi-square, {NOW} so far against {CUR}'s first {N}: "
+          f"p = {chi2_contingency(pd.crosstab(both.level_0, both[col])).pvalue:.2g}")
+    share = lop.groupby([E.season, E.early]).mean().unstack()
+    gap = share[False] - share[True]  # rest of the season minus its first N games
+    print(f"[{col}] {CUR}'s rise in Steady runaway or Blowout after its first {N} games: {gap[CUR]:+.1%}, rank "
+          f"{int(gap.rank(ascending=False)[CUR])} of {len(gap)} seasons; average season {gap.mean():+.1%}; "
+          f"next biggest {gap.drop(CUR).max():+.1%} ({gap.drop(CUR).idxmax()})")
 
 h("NFL comparison (the NBA side; the NFL side is nfl/post_stats.py)")
 M = mix["raw"]
